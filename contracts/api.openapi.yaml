@@ -1,0 +1,409 @@
+openapi: 3.1.0
+info:
+  title: ZTDA API
+  version: 2.0.0-draft.1
+  description: |
+    Zero Trust Dynamic Authentication — public API (technical document §9).
+    DRAFT: drafted from the technical document; needs all four approvals before it is frozen.
+    Errors use the RFC 9457 problem-details shape (see Problem).
+servers:
+  - url: /api/v2
+
+tags:
+  - name: auth
+  - name: mfa
+  - name: telemetry
+  - name: me
+  - name: resource
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisterResponse' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      description: Rotating refresh. Presenting an already-used refresh token revokes the whole family (401 invalid-token).
+      parameters:
+        - $ref: '#/components/parameters/DeviceBind'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RefreshResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      security: [{ bearer: [] }]
+      responses:
+        '204': { description: Logged out }
+
+  /mfa/enrol:
+    post:
+      tags: [mfa]
+      operationId: mfaEnrol
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MfaEnrolResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /mfa/verify:
+    post:
+      tags: [mfa]
+      operationId: mfaVerify
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MfaVerifyRequest' }
+      responses:
+        '200':
+          description: Verified
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MfaVerifyResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '423': { $ref: '#/components/responses/Problem' }
+
+  /telemetry/window:
+    post:
+      tags: [telemetry]
+      operationId: postWindow
+      description: Asynchronous slow path. Idempotent on windowId.
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/DeviceBind'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './feature.v2.schema.json' }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelemetryResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '423': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+
+  /me/trust:
+    get:
+      tags: [me]
+      operationId: getMyTrust
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Current trust, tier and the last 20 trust events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeTrustResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '423': { $ref: '#/components/responses/Problem' }
+
+  /resource/records:
+    get:
+      tags: [resource]
+      operationId: listRecords
+      description: Requires tier ≥ T1, cap read.
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ResourceRecord' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '423': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [resource]
+      operationId: createRecord
+      description: Requires tier ≥ T2, cap write.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRecordRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceRecord' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '423': { $ref: '#/components/responses/Problem' }
+
+  /resource/records/export:
+    post:
+      tags: [resource]
+      operationId: exportRecords
+      description: Requires tier T3, cap export, requiresFreshAuth.
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Export
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExportResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '423': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DeviceBind:
+      name: X-Device-Bind
+      in: header
+      required: true
+      description: Device fingerprint hash, compared against the dbind claim.
+      schema: { type: string }
+
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Tier:
+      type: string
+      enum: [T3, T2, T1, T0, TX]
+
+    Capability:
+      type: string
+      enum: [read, write, export, admin-ops]
+
+    TrustAction:
+      type: string
+      description: Trust engine action (technical document §8.4).
+      enum: [NOOP, REISSUE, DOWNGRADE, ISSUE_CHALLENGE, REVOKE_SESSION]
+
+    ProblemType:
+      type: string
+      description: Error taxonomy (technical document §9.5).
+      enum: [invalid-token, insufficient-trust, step-up-required, schema-violation, session-locked, scorer-unavailable, invalid-credentials, email-taken, invalid-code]
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { $ref: '#/components/schemas/ProblemType' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        requiredTier: { $ref: '#/components/schemas/Tier' }
+        currentTier: { $ref: '#/components/schemas/Tier' }
+        field: { type: string, description: 'schema-violation: the offending field.' }
+        degradedMode: { type: boolean, description: 'scorer-unavailable only.' }
+
+    RegisterRequest:
+      type: object
+      required: [email, password, consentVersion]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 10 }
+        consentVersion: { type: string }
+
+    RegisterResponse:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: string }
+
+    LoginRequest:
+      type: object
+      required: [email, password, deviceFingerprint]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+        deviceFingerprint: { type: string }
+
+    LoginResponse:
+      type: object
+      required: [accessToken, refreshToken, trust, tier, mfaRequired]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        trust: { type: number, minimum: 0, maximum: 100 }
+        tier: { $ref: '#/components/schemas/Tier' }
+        mfaRequired: { type: boolean }
+
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+
+    RefreshResponse:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+
+    MfaEnrolResponse:
+      type: object
+      required: [otpauthUri, secretMasked]
+      properties:
+        otpauthUri: { type: string }
+        secretMasked: { type: string }
+
+    MfaVerifyRequest:
+      type: object
+      required: [code, purpose]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        purpose: { type: string, enum: [enrol, stepup] }
+
+    MfaVerifyResponse:
+      type: object
+      required: [accessToken, trust, tier]
+      properties:
+        accessToken: { type: string }
+        trust: { type: number, minimum: 0, maximum: 100 }
+        tier: { $ref: '#/components/schemas/Tier' }
+
+    ExplainItem:
+      type: object
+      required: [feature, z, direction]
+      properties:
+        feature: { type: string, description: 'A feature name from feature.v2.schema.json.' }
+        z: { type: number }
+        direction: { type: string, enum: [high, low] }
+
+    Explain:
+      type: object
+      required: [top, message]
+      properties:
+        top:
+          type: array
+          items: { $ref: '#/components/schemas/ExplainItem' }
+        message: { type: string }
+
+    TelemetryResponse:
+      type: object
+      required: [trust, tier, action, explain, modelVersion, nextWindowMs]
+      properties:
+        trust: { type: number, minimum: 0, maximum: 100 }
+        tier: { $ref: '#/components/schemas/Tier' }
+        action: { $ref: '#/components/schemas/TrustAction' }
+        explain: { $ref: '#/components/schemas/Explain' }
+        modelVersion: { type: string }
+        nextWindowMs: { type: integer }
+
+    TrustSnapshot:
+      type: object
+      required: [trust, tier]
+      properties:
+        trust: { type: number, minimum: 0, maximum: 100 }
+        tier: { $ref: '#/components/schemas/Tier' }
+
+    TrustEvent:
+      type: object
+      required: [at, before, after, action, reason]
+      properties:
+        at: { type: string, format: date-time }
+        windowId: { type: string }
+        before: { $ref: '#/components/schemas/TrustSnapshot' }
+        after: { $ref: '#/components/schemas/TrustSnapshot' }
+        action: { $ref: '#/components/schemas/TrustAction' }
+        reason: { type: string }
+
+    MeTrustResponse:
+      type: object
+      required: [trust, tier, events]
+      properties:
+        trust: { type: number, minimum: 0, maximum: 100 }
+        tier: { $ref: '#/components/schemas/Tier' }
+        explain: { $ref: '#/components/schemas/Explain' }
+        events:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/TrustEvent' }
+
+    ResourceRecord:
+      type: object
+      required: [id, title, owner, updatedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        owner: { type: string }
+        sensitivity: { type: string, enum: [low, medium, high] }
+        updatedAt: { type: string, format: date-time }
+
+    CreateRecordRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        sensitivity: { type: string, enum: [low, medium, high] }
+
+    ExportResponse:
+      type: object
+      required: [exportId, count]
+      properties:
+        exportId: { type: string }
+        count: { type: integer }

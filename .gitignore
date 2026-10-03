@@ -1,0 +1,12 @@
+node_modules/
+venv/
+.env
+*.keras
+*.pkl
+artifacts/
+__pycache__/
+dist/
+*.log
+coverage/
+playwright-report/
+test-results/

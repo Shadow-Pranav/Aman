@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ztda.local/contracts/feature.v2.schema.json",
+  "title": "BehaviourWindow",
+  "description": "One 15-second window of aggregated behaviour, sent by the client SDK to POST /api/v2/telemetry/window. Technical document §6 and §9.2. Raw events and key content never appear here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["featureVersion", "sessionId", "windowId", "startedAt", "endedAt", "quality", "features", "context"],
+  "properties": {
+    "featureVersion": { "type": "string", "const": "v2" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "windowId": { "type": "string", "format": "uuid", "description": "Client-generated UUID, idempotency key." },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "endedAt": { "type": "string", "format": "date-time" },
+    "quality": { "$ref": "#/$defs/WindowQuality" },
+    "features": { "$ref": "#/$defs/BehaviourFeatures" },
+    "context": { "$ref": "#/$defs/WindowContext" }
+  },
+  "$defs": {
+    "WindowQuality": {
+      "title": "WindowQuality",
+      "description": "Group Q — quality/meta. Not features; used for evidence weighting.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nKeyEvents", "nMouseSamples", "activeMs", "sparse", "dropped"],
+      "properties": {
+        "nKeyEvents": { "type": "integer", "minimum": 0 },
+        "nMouseSamples": { "type": "integer", "minimum": 0 },
+        "activeMs": { "type": "number", "minimum": 0, "maximum": 60000 },
+        "sparse": { "type": "boolean" },
+        "dropped": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "BehaviourFeatures": {
+      "title": "BehaviourFeatures",
+      "description": "Groups K, M, S, I — 36 learned behaviour features. Times in milliseconds, distances in CSS pixels.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "k_dwell_mean", "k_dwell_std", "k_dwell_p90", "k_flight_dd_mean", "k_flight_dd_std",
+        "k_flight_ud_mean", "k_flight_ud_std", "k_rate_kps", "k_backspace_ratio", "k_burst_ratio",
+        "k_pause_ratio", "k_rhythm_entropy",
+        "m_vel_mean", "m_vel_std", "m_vel_p90", "m_accel_mean", "m_accel_std", "m_jerk_mean",
+        "m_curvature_mean", "m_straightness", "m_pause_ratio", "m_direction_changes_per_s",
+        "m_click_duration_mean", "m_click_duration_std", "m_doubleclick_interval_mean",
+        "m_move_click_latency_mean",
+        "s_scroll_vel_mean", "s_scroll_reversals_per_min", "s_scroll_burst_ratio",
+        "f_tab_switches_per_min", "f_idle_ratio",
+        "i_requests_per_min", "i_page_dwell_mean", "i_form_fill_speed", "i_action_entropy", "i_error_rate"
+      ],
+      "properties": {
+        "k_dwell_mean": { "type": "number", "minimum": 0, "description": "Mean key hold time, ms." },
+        "k_dwell_std": { "type": "number", "minimum": 0, "description": "Std-dev of key hold time, ms." },
+        "k_dwell_p90": { "type": "number", "minimum": 0, "description": "90th percentile key hold time, ms." },
+        "k_flight_dd_mean": { "type": "number", "minimum": 0, "description": "Mean keydown→keydown interval, ms." },
+        "k_flight_dd_std": { "type": "number", "minimum": 0, "description": "Std-dev keydown→keydown interval, ms." },
+        "k_flight_ud_mean": { "type": "number", "description": "Mean keyup→keydown interval, ms (may be negative on overlap)." },
+        "k_flight_ud_std": { "type": "number", "minimum": 0, "description": "Std-dev keyup→keydown interval, ms." },
+        "k_rate_kps": { "type": "number", "minimum": 0, "description": "Keys per active second." },
+        "k_backspace_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "k_burst_ratio": { "type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of keys within 120 ms of the previous." },
+        "k_pause_ratio": { "type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of gaps > 1 s." },
+        "k_rhythm_entropy": { "type": "number", "minimum": 0, "description": "Shannon entropy (bits) of a 10-bin flight-time histogram." },
+
+        "m_vel_mean": { "type": "number", "minimum": 0, "description": "px/s." },
+        "m_vel_std": { "type": "number", "minimum": 0 },
+        "m_vel_p90": { "type": "number", "minimum": 0 },
+        "m_accel_mean": { "type": "number", "description": "px/s²." },
+        "m_accel_std": { "type": "number", "minimum": 0 },
+        "m_jerk_mean": { "type": "number", "description": "px/s³." },
+        "m_curvature_mean": { "type": "number", "minimum": 0 },
+        "m_straightness": { "type": "number", "minimum": 1, "description": "Path length ÷ endpoint distance (≥ 1)." },
+        "m_pause_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "m_direction_changes_per_s": { "type": "number", "minimum": 0 },
+        "m_click_duration_mean": { "type": "number", "minimum": 0, "description": "ms." },
+        "m_click_duration_std": { "type": "number", "minimum": 0 },
+        "m_doubleclick_interval_mean": { "type": "number", "minimum": 0, "description": "ms." },
+        "m_move_click_latency_mean": { "type": "number", "minimum": 0, "description": "ms from last move to click." },
+
+        "s_scroll_vel_mean": { "type": "number", "minimum": 0, "description": "px/s." },
+        "s_scroll_reversals_per_min": { "type": "number", "minimum": 0 },
+        "s_scroll_burst_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "f_tab_switches_per_min": { "type": "number", "minimum": 0 },
+        "f_idle_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+
+        "i_requests_per_min": { "type": "number", "minimum": 0 },
+        "i_page_dwell_mean": { "type": "number", "minimum": 0, "description": "ms." },
+        "i_form_fill_speed": { "type": "number", "minimum": 0, "description": "Fields per minute." },
+        "i_action_entropy": { "type": "number", "minimum": 0, "description": "Entropy (bits) over route classes touched." },
+        "i_error_rate": { "type": "number", "minimum": 0, "description": "Client-side validation failures per minute." }
+      }
+    },
+    "WindowContext": {
+      "title": "WindowContext",
+      "description": "Group C — deterministic context signals, consumed by contextRules.js, not learned.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["c_device_fp_match", "c_asn_change", "c_geo_velocity_kmh", "c_tod_zscore", "c_session_age_min", "c_new_ip"],
+      "properties": {
+        "c_device_fp_match": { "type": "integer", "enum": [0, 1] },
+        "c_asn_change": { "type": "integer", "enum": [0, 1] },
+        "c_geo_velocity_kmh": { "type": "number", "minimum": 0 },
+        "c_tod_zscore": { "type": "number" },
+        "c_session_age_min": { "type": "number", "minimum": 0 },
+        "c_new_ip": { "type": "integer", "enum": [0, 1] }
+      }
+    }
+  }
+}

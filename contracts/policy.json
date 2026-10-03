@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "tierOrder": ["TX", "T0", "T1", "T2", "T3"],
+  "routes": [
+    { "match": "GET /api/v2/resource/records",         "minTier": "T1", "caps": ["read"] },
+    { "match": "POST /api/v2/resource/records",        "minTier": "T2", "caps": ["write"] },
+    { "match": "POST /api/v2/resource/records/export", "minTier": "T3", "caps": ["export"],
+      "requiresFreshAuth": 600 },
+    { "match": "POST /api/v2/auth/change-password",    "minTier": "T2", "caps": [],
+      "requiresFreshAuth": 300 },
+    { "match": "GET /api/v2/admin/**",                 "minTier": "T3", "roles": ["admin"] }
+  ],
+  "default": { "minTier": "T2", "denyIfUnmatched": true }
+}

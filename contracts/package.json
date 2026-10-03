@@ -1,0 +1,12 @@
+{
+  "name": "@ztda/contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node codegen/gen-ts.mjs"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "^15.0.4",
+    "openapi-typescript": "^7.6.1"
+  }
+}

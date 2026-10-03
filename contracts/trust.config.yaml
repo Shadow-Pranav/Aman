@@ -1,0 +1,17 @@
+# Trust engine numbers. Technical document Appendix B (defaults).
+# Every number here is a hypothesis — tune on replayed data (§16.3) and record the tuned values.
+version: 1
+sprt:   { rho: 0.92, tau: 2.5, clamp_C: 4.0 }
+smooth: { alpha_up: 0.15, alpha_down: 0.60 }
+tiers:
+  T3: { min: 85, caps: [read, write, export, admin-ops], token_ttl_s: 900 }
+  T2: { min: 60, caps: [read, write],                    token_ttl_s: 600 }
+  T1: { min: 35, caps: [read],                           token_ttl_s: 300 }
+  T0: { min: 15, caps: [],                               token_ttl_s: 120 }
+  TX: { min: 0,  caps: [],                               token_ttl_s: 0   }
+transitions: { hysteresis_up: 5, dwell_s: 60, max_up_steps: 1, stepup_recovery_trust: 70 }
+idle:   { decay_per_30s: 3, grace_s: 90, freeze_when_hidden: true }
+fusion: { k: 150 }
+thresholds: { target_far: 0.05, theta_high_update: 0.90 }
+costs:  { c_false_accept: 100, c_false_reject: 5, c_challenge: 1, prior_attack: 0.01 }
+degraded: { scorer_failures_before_decay: 3, decay_per_window: 5 }

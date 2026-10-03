@@ -1,0 +1,7 @@
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1XzEiLCJzaWQiOiJzXzEiLCJ0aWVyIjoiVDMiLCJjYXAiOlsicmVhZCIsIndyaXRlIiwiZXhwb3J0IiwiYWRtaW4tb3BzIl19.sig",
+  "refreshToken": "rt_7f3a9c2e1b",
+  "trust": 92,
+  "tier": "T3",
+  "mfaRequired": false
+}

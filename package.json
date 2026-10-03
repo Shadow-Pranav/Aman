@@ -1,0 +1,12 @@
+{
+  "name": "ztda",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": { "node": ">=20 <21" },
+  "scripts": {
+    "contract": "pnpm --filter @ztda/contracts gen",
+    "contract:check": "pnpm contract && git diff --exit-code -- frontend/src/types.generated.ts frontend/src/api.generated.ts",
+    "dev:frontend": "pnpm --filter @ztda/frontend dev",
+    "test": "pnpm -r test"
+  }
+}
